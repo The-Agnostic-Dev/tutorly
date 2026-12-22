@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { getDb } from '@/lib/db'
 import { getLesson } from '@/lib/data/lessons'
 import { upcomingLessons } from '@/lib/data/students'
-import { packagesForStudent } from '@/lib/data/packages'
+import { drawDown, packagesForStudent } from '@/lib/data/packages'
 import { bookLesson, cancelLesson, checkSlot, validateSlot, type BookingRequest } from '@/lib/services/bookings'
 import { admin, freshCentre, parent, withPackage } from './fixtures'
 
@@ -146,5 +146,39 @@ describe('upcomingLessons ordering', () => {
     const lessons = upcomingLessons(1, NOW.toISOString())
     const starts = lessons.map(l => l.startsAt)
     expect(starts).toEqual([...starts].sort())
+  })
+})
+
+describe('exact hour balances', () => {
+  beforeEach(() => {
+    freshCentre()
+  })
+
+  it('books a 60-minute lesson when exactly 1 hour is left', () => {
+    const pkg = withPackage(10, '2026-10-20')
+    for (const minutes of [90, 60, 40, 60, 30, 40, 30, 60, 40, 90]) drawDown(pkg, minutes)
+    expect(packagesForStudent(1)[0].hoursRemaining).toBeCloseTo(1)
+
+    const result = bookLesson(request({ durationMin: 60 }), NOW)
+    if (!result.ok) expect(result.message).not.toMatch(/Not enough hours left on the package/)
+    expect(result.ok).toBe(true)
+    if (!result.ok) throw new Error(result.message)
+
+    expect(packagesForStudent(1)[0].hoursRemaining).toBe(0)
+    expect(upcomingLessons(1, NOW.toISOString()).map(l => l.id)).toContain(result.lessonId)
+  })
+
+  it('books a 30-minute lesson when exactly 30 minutes are left', () => {
+    const pkg = withPackage(10, '2026-10-20')
+    for (const minutes of [90, 60, 40, 60, 30, 40, 30, 60, 40, 90, 30]) drawDown(pkg, minutes)
+    expect(packagesForStudent(1)[0].hoursRemaining).toBeCloseTo(0.5)
+
+    const result = bookLesson(request({ durationMin: 30 }), NOW)
+    if (!result.ok) expect(result.message).not.toMatch(/Not enough hours left on the package/)
+    expect(result.ok).toBe(true)
+    if (!result.ok) throw new Error(result.message)
+
+    expect(packagesForStudent(1)[0].hoursRemaining).toBe(0)
+    expect(upcomingLessons(1, NOW.toISOString()).map(l => l.id)).toContain(result.lessonId)
   })
 })

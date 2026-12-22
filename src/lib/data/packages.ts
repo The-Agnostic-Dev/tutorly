@@ -1,5 +1,4 @@
 import { getDb } from '../db'
-import { minutesToHours } from '../hours'
 import { PACKAGE_VALID_DAYS } from '../policy'
 import { addDays } from '../time'
 
@@ -61,17 +60,17 @@ export function createPackage(studentId: number, hours: number, price: number, p
 }
 
 export function hasEnoughHours(pkg: Package, minutes: number): boolean {
-  return pkg.hoursRemaining >= minutesToHours(minutes)
+  return Math.round(pkg.hoursRemaining * 60) >= minutes
 }
 
 export function drawDown(packageId: number, minutes: number) {
   getDb()
-    .prepare('UPDATE packages SET hours_remaining = hours_remaining - ? WHERE id = ?')
-    .run(minutesToHours(minutes), packageId)
+    .prepare('UPDATE packages SET hours_remaining = ROUND(hours_remaining * 60 - ?) / 60 WHERE id = ?')
+    .run(minutes, packageId)
 }
 
 export function giveBack(packageId: number, minutes: number) {
   getDb()
-    .prepare('UPDATE packages SET hours_remaining = hours_remaining + ? WHERE id = ?')
-    .run(minutesToHours(minutes), packageId)
+    .prepare('UPDATE packages SET hours_remaining = ROUND(hours_remaining * 60 + ?) / 60 WHERE id = ?')
+    .run(minutes, packageId)
 }
