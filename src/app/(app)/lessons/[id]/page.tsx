@@ -6,7 +6,7 @@ import { requireUser } from '@/lib/auth'
 import { getLesson } from '@/lib/data/lessons'
 import { formatDuration } from '@/lib/hours'
 import { FREE_CANCELLATION_HOURS } from '@/lib/policy'
-import { formatDateTime, hoursUntil } from '@/lib/time'
+import { formatDateTime } from '@/lib/time'
 import { completeLessonAction } from '../actions'
 
 export const metadata = { title: 'Lesson' }
@@ -22,7 +22,6 @@ export default async function LessonPage({ params, searchParams }: Params) {
   if (user.role === 'parent' && lesson.parentId !== user.id) notFound()
   if (user.role === 'tutor' && lesson.tutorId !== user.tutorId) notFound()
 
-  const early = hoursUntil(lesson.startsAt) >= FREE_CANCELLATION_HOURS
   const canCancel = lesson.status === 'booked' && user.role !== 'tutor'
   const canComplete = lesson.status === 'booked' && user.role !== 'parent'
 
@@ -79,7 +78,7 @@ export default async function LessonPage({ params, searchParams }: Params) {
       )}
       {user.role !== 'tutor' && (
         <div className="no-print">
-          <CancelLessonButton lessonId={lesson.id} cancellable={canCancel} returnsHours={early && lesson.packageId !== null} />
+          <CancelLessonButton lessonId={lesson.id} cancellable={canCancel} />
           {canCancel && (
             <p className="hint">
               Cancelling at least {FREE_CANCELLATION_HOURS} hours before the start returns the hours to the package.
