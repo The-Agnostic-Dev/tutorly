@@ -22,6 +22,17 @@ describe('validateSlot', () => {
     expect(validateSlot(request(), NOW)).toBeNull()
   })
 
+  it('accepts an 08:00 start', () => {
+    const problem = validateSlot(request({ time: '08:00' }), NOW)
+    expect(problem).not.toBe('Lessons run between 08:00 and 20:00.')
+    expect(problem).toBeNull()
+  })
+
+  it('still accepts 08:30 and refuses a lesson finishing after 20:00', () => {
+    expect(validateSlot(request({ time: '08:30' }), NOW)).toBeNull()
+    expect(validateSlot(request({ time: '19:30' }), NOW)).toMatch(/between/)
+  })
+
   it('refuses Sundays, late finishes and the past', () => {
     expect(validateSlot(request({ date: '2026-11-08' }), NOW)).toMatch(/Sundays/)
     expect(validateSlot(request({ time: '19:30' }), NOW)).toMatch(/between/)
@@ -48,6 +59,23 @@ describe('booking and cancelling', () => {
   it('bills pay as you go when there is no package', () => {
     const result = bookLesson(request(), NOW)
     expect(result).toMatchObject({ ok: true, packageId: null })
+  })
+
+  it('books an 08:00 lesson without an error', () => {
+    const booked = bookLesson(request({ time: '08:00' }), NOW)
+    expect(booked.ok).toBe(true)
+    if (!booked.ok) throw new Error(booked.message)
+    const lesson = getLesson(booked.lessonId)
+    expect(lesson).not.toBeNull()
+    expect(lesson?.status).toBe('booked')
+    expect(lesson?.durationMin).toBe(60)
+  })
+
+  it('books an 08:30 lesson as before', () => {
+    const booked = bookLesson(request({ time: '08:30' }), NOW)
+    expect(booked.ok).toBe(true)
+    if (!booked.ok) throw new Error(booked.message)
+    expect(getLesson(booked.lessonId)?.status).toBe('booked')
   })
 
   it('refuses when the package is short', () => {
