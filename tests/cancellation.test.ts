@@ -100,7 +100,7 @@ function upcomingIds(db: Db, now: Date): number[] {
 function renderButton(lessonId: number): string {
   hook.index = 0
   return renderToStaticMarkup(
-    createElement(CancelLessonButton, { lessonId, cancellable: true, returnsHours: true }),
+    createElement(CancelLessonButton, { lessonId, cancellable: true }),
   )
 }
 
@@ -118,7 +118,7 @@ function findButton(node: unknown): ElementLike | null {
 
 async function clickCancel(lessonId: number) {
   hook.index = 0
-  const button = findButton(CancelLessonButton({ lessonId, cancellable: true, returnsHours: true }))
+  const button = findButton(CancelLessonButton({ lessonId, cancellable: true }))
   if (!button?.props.onClick) throw new Error('Cancel button not found')
   button.props.onClick()
   await hook.transition
