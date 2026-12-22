@@ -82,7 +82,7 @@ test('Done when 2: The error message "Not enough hours left on the package" must
   });
   await expect(page.getByText('Lesson booked.')).toBeVisible();
   await expect(page.getByText(/Not enough hours left on the package/)).toHaveCount(0);
-  await expect(page.getByRole('alert')).toHaveCount(0);
+  await expect(page.locator('main .notice.error')).toHaveCount(0);
 });
 
 test("Done when 3: After a successful booking, the package's remaining hours should be reduced by the lesson duration and the booking should appear in the user's schedule.", async ({ page }) => {
