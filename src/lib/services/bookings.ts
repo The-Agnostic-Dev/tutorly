@@ -33,7 +33,7 @@ export function validateSlot(req: BookingRequest, now: Date = new Date()): strin
   const [hour, minute] = req.time.split(':').map(Number)
   const start = hour * 60 + minute
   const end = start + req.durationMin
-  if (start <= OPEN_HOUR * 60 || end > CLOSE_HOUR * 60) {
+  if (start < OPEN_HOUR * 60 || end > CLOSE_HOUR * 60) {
     return `Lessons run between ${pad(OPEN_HOUR)}:00 and ${pad(CLOSE_HOUR)}:00.`
   }
   if (new Date(toUtcIso(req.date, req.time)) <= now) return 'That time has already passed.'
